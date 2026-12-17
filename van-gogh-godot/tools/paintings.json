@@ -1,0 +1,362 @@
+{
+ "starry": {
+  "hor": 0.72,
+  "title": "Yıldızlı Gece",
+  "orig": "The Starry Night",
+  "date": "Haziran 1889",
+  "where": "Museum of Modern Art, New York",
+  "glow": 1.0,
+  "file": "res://assets/paintings/starry.jpg",
+  "w": 996,
+  "h": 798,
+  "zenith": "446080",
+  "horizon": "49667a",
+  "ground_low": "0a1d29",
+  "ground_high": "2f4b61",
+  "sky_palette": [
+   "395884",
+   "597a99",
+   "1f3a68",
+   "c3dbc4",
+   "8aa8a2",
+   "102335"
+  ],
+  "land_palette": [
+   "203841",
+   "0a1d29",
+   "2f4b61",
+   "4d6a76",
+   "81a0a8"
+  ]
+ },
+ "sunflowers": {
+  "hor": 0.43,
+  "title": "Ekici",
+  "orig": "The Sower",
+  "date": "Kasım 1888",
+  "where": "Van Gogh Museum, Amsterdam",
+  "glow": 0.7,
+  "file": "res://assets/paintings/sunflowers.jpg",
+  "w": 1024,
+  "h": 820,
+  "zenith": "666832",
+  "horizon": "807d34",
+  "ground_low": "1e241d",
+  "ground_high": "656257",
+  "sky_palette": [
+   "af9e4b",
+   "959138",
+   "3b4235",
+   "222823",
+   "7c8834",
+   "645935"
+  ],
+  "land_palette": [
+   "1e241d",
+   "3a4442",
+   "656257",
+   "486176",
+   "938c31"
+  ]
+ },
+ "cafe": {
+  "hor": 0.55,
+  "title": "Gece Kafe Terası",
+  "orig": "Café Terrace at Night",
+  "date": "Eylül 1888",
+  "where": "Kröller-Müller Museum, Otterlo",
+  "glow": 0.9,
+  "file": "res://assets/paintings/cafe.jpg",
+  "w": 778,
+  "h": 1024,
+  "zenith": "54799a",
+  "horizon": "837f48",
+  "ground_low": "676759",
+  "ground_high": "c7a350",
+  "sky_palette": [
+   "d7c349",
+   "b0b065",
+   "4b6563",
+   "828d5f",
+   "37413e",
+   "537cad"
+  ],
+  "land_palette": [
+   "96865f",
+   "c7a350",
+   "676759",
+   "3e3e3a",
+   "a8a691"
+  ]
+ },
+ "riverside": {
+  "hor": 0.4,
+  "title": "Rhône Üzerinde Yıldızlı Gece",
+  "orig": "Starry Night Over the Rhône",
+  "date": "Eylül 1888",
+  "where": "Musée d'Orsay, Paris",
+  "glow": 1.0,
+  "file": "res://assets/paintings/riverside.jpg",
+  "w": 1024,
+  "h": 790,
+  "zenith": "22445f",
+  "horizon": "2e6087",
+  "ground_low": "152834",
+  "ground_high": "596c57",
+  "sky_palette": [
+   "447ba6",
+   "285e89",
+   "73a1a6",
+   "1c4767",
+   "42687a",
+   "0d2c48"
+  ],
+  "land_palette": [
+   "2a4552",
+   "152834",
+   "596c57",
+   "376380",
+   "8e9868"
+  ]
+ },
+ "almond": {
+  "hor": 0.63,
+  "title": "Pembe Şeftali Ağacı",
+  "orig": "Pink Peach Tree (Souvenir de Mauve)",
+  "date": "Mart 1888",
+  "where": "Kröller-Müller Museum, Otterlo",
+  "glow": 0.2,
+  "file": "res://assets/paintings/almond.jpg",
+  "w": 776,
+  "h": 1024,
+  "zenith": "86aeaf",
+  "horizon": "959a7b",
+  "ground_low": "899887",
+  "ground_high": "a9af9a",
+  "sky_palette": [
+   "76a7a8",
+   "96b5b7",
+   "a58e65",
+   "787969",
+   "a39e90",
+   "bcbdb7"
+  ],
+  "land_palette": [
+   "a9af9a",
+   "a29c75",
+   "899887",
+   "a3a345",
+   "807c5d"
+  ]
+ },
+ "wheat": {
+  "hor": 0.45,
+  "title": "Kargalı Buğday Tarlası",
+  "orig": "Wheatfield with Crows",
+  "date": "Temmuz 1890",
+  "where": "Van Gogh Museum, Amsterdam",
+  "glow": 0.2,
+  "file": "res://assets/paintings/wheat.jpg",
+  "w": 1024,
+  "h": 487,
+  "zenith": "294b70",
+  "horizon": "8f9076",
+  "ground_low": "927640",
+  "ground_high": "e6c555",
+  "sky_palette": [
+   "5b84bd",
+   "254970",
+   "b9a24f",
+   "94aebc",
+   "3a649a",
+   "19324d"
+  ],
+  "land_palette": [
+   "be9b3e",
+   "927640",
+   "e6c555",
+   "6e4c36",
+   "2d3635"
+  ]
+ },
+ "autumn": {
+  "hor": 0.68,
+  "title": "Gün Batımında Kavak Yolu",
+  "orig": "Avenue of Poplars at Sunset",
+  "date": "Kasım 1884",
+  "where": "Kröller-Müller Museum, Otterlo",
+  "glow": 0.8,
+  "file": "res://assets/paintings/autumn.jpg",
+  "w": 708,
+  "h": 1024,
+  "zenith": "52634c",
+  "horizon": "8e7e6e",
+  "ground_low": "1c1b21",
+  "ground_high": "5c5455",
+  "sky_palette": [
+   "aeac79",
+   "0e141a",
+   "d9d5b3",
+   "2b3031",
+   "4b4e48",
+   "767864"
+  ],
+  "land_palette": [
+   "3b383a",
+   "5c5455",
+   "1c1b21",
+   "827482",
+   "e7d9dc"
+  ]
+ },
+ "mediterranean": {
+  "hor": 0.36,
+  "title": "Saintes-Maries Kumsalında Kayıklar",
+  "orig": "Fishing Boats on the Beach at Saintes-Maries",
+  "date": "Haziran 1888",
+  "where": "Van Gogh Museum, Amsterdam",
+  "glow": 0.2,
+  "file": "res://assets/paintings/mediterranean.jpg",
+  "w": 1024,
+  "h": 538,
+  "zenith": "999f9e",
+  "horizon": "939993",
+  "ground_low": "786a53",
+  "ground_high": "9fa69a",
+  "sky_palette": [
+   "b6b2a7",
+   "969994",
+   "73674f",
+   "989f9e",
+   "a5a7a2",
+   "878f8e"
+  ],
+  "land_palette": [
+   "7c8686",
+   "9fa69a",
+   "786a53",
+   "9b8963",
+   "3d3c36"
+  ]
+ },
+ "mountain": {
+  "hor": 0.62,
+  "title": "Selvili Buğday Tarlası",
+  "orig": "Wheat Field with Cypresses",
+  "date": "Eylül 1889",
+  "where": "The Metropolitan Museum of Art, New York",
+  "glow": 0.2,
+  "file": "res://assets/paintings/mountain.jpg",
+  "w": 1024,
+  "h": 804,
+  "zenith": "8597aa",
+  "horizon": "6a7a74",
+  "ground_low": "5d6e42",
+  "ground_high": "b39a38",
+  "sky_palette": [
+   "698195",
+   "22352d",
+   "55654c",
+   "a8b2b4",
+   "cbccc2",
+   "889ba7"
+  ],
+  "land_palette": [
+   "8d7828",
+   "5d6e42",
+   "b39a38",
+   "2e4027",
+   "8e9d7f"
+  ]
+ },
+ "boulevard": {
+  "hor": 0.6,
+  "title": "Le Moulin de Blute-Fin",
+  "orig": "Le Moulin de Blute-Fin",
+  "date": "1886",
+  "where": "Montmartre, Paris dönemi",
+  "glow": 0.1,
+  "file": "res://assets/paintings/boulevard.jpg",
+  "w": 834,
+  "h": 1024,
+  "zenith": "bfc9ca",
+  "horizon": "6f7760",
+  "ground_low": "1b2617",
+  "ground_high": "494920",
+  "sky_palette": [
+   "bbc7c8",
+   "acb8b3",
+   "3a4028",
+   "d7dad8",
+   "cad1d0",
+   "6d7c62"
+  ],
+  "land_palette": [
+   "30381b",
+   "1b2617",
+   "494920",
+   "6a642e",
+   "91844c"
+  ]
+ },
+ "lavender": {
+  "hor": 0.22,
+  "title": "Arles'da Çiçekli Bahçe",
+  "orig": "Flowering Garden",
+  "date": "Temmuz 1888",
+  "where": "Özel koleksiyon",
+  "glow": 0.2,
+  "file": "res://assets/paintings/lavender.jpg",
+  "w": 798,
+  "h": 1024,
+  "zenith": "71a379",
+  "horizon": "67612d",
+  "ground_low": "31310d",
+  "ground_high": "9d7630",
+  "sky_palette": [
+   "1c2009",
+   "b89d4e",
+   "3c461c",
+   "50675b",
+   "88cfa7",
+   "83732a"
+  ],
+  "land_palette": [
+   "61541b",
+   "9d7630",
+   "31310d",
+   "e2c862",
+   "80868b"
+  ]
+ },
+ "snow": {
+  "hor": 0.21,
+  "title": "Karlı Manzara",
+  "orig": "Landscape with Snow",
+  "date": "Şubat 1888",
+  "where": "Solomon R. Guggenheim Museum, New York",
+  "glow": 0.2,
+  "file": "res://assets/paintings/snow.jpg",
+  "w": 1024,
+  "h": 831,
+  "zenith": "a5bdbd",
+  "horizon": "9fb0a4",
+  "ground_low": "87826d",
+  "ground_high": "dedace",
+  "sky_palette": [
+   "b1cac9",
+   "a7b5aa",
+   "858968",
+   "96a18d",
+   "a6bfbf",
+   "99b2b6"
+  ],
+  "land_palette": [
+   "b7b2a4",
+   "87826d",
+   "dedace",
+   "6e602f",
+   "b09c6e"
+  ]
+ }
+}

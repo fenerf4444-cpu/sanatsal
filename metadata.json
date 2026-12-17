@@ -1,0 +1,6 @@
+{
+  "name": "Sunflower Drive",
+  "description": "Endless 3D painterly countryside drive through rolling sunflower hills with dynamic rain, cruise control, and flight mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

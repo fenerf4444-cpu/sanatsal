@@ -1,0 +1,9 @@
+# Van Gogh Yolculuğu — tarayıcı sürümü
+# Bu klasör olduğu gibi yayınlanır; derleme adımı yok.
+[build]
+  publish = "."
+  command = ""
+
+# Başlıklar (COOP/COEP ve önbellek) aynı klasördeki _headers dosyasında.
+# Sürükle-bırak yüklemede Netlify o dosyayı okur. İkisine birden yazılırsa
+# aynı başlık iki kez gönderilebildiği için burada tekrar edilmedi.

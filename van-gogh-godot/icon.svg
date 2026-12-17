@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="sky" cx="0.5" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#3d7cff"/>
+      <stop offset="1" stop-color="#0a1c6e"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#sky)"/>
+  <g fill="none" stroke-linecap="round" stroke-width="7">
+    <path d="M30 70 q40 -30 80 0 t80 0" stroke="#7fb2ff"/>
+    <path d="M40 100 q30 -22 60 0 t60 0" stroke="#5d8be0"/>
+  </g>
+  <circle cx="196" cy="56" r="20" fill="#ffe36b"/>
+  <rect x="0" y="176" width="256" height="80" fill="#3f8f1f"/>
+  <g transform="translate(128 150)">
+    <g fill="#ffc400">
+      <ellipse rx="12" ry="34" transform="rotate(0)"/>
+      <ellipse rx="12" ry="34" transform="rotate(30)"/>
+      <ellipse rx="12" ry="34" transform="rotate(60)"/>
+      <ellipse rx="12" ry="34" transform="rotate(90)"/>
+      <ellipse rx="12" ry="34" transform="rotate(120)"/>
+      <ellipse rx="12" ry="34" transform="rotate(150)"/>
+    </g>
+    <circle r="20" fill="#6b3a12"/>
+  </g>
+  <rect x="124" y="182" width="8" height="60" fill="#2f6a1a"/>
+</svg>

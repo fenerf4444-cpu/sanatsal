@@ -1,0 +1,19 @@
+# Van Gogh Yolculuğu — Netlify başlıkları
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  X-Content-Type-Options: nosniff
+
+# Oyun motoru (wasm) yalnızca Godot sürümü değişince değişir: bir hafta önbellekte kalır
+/index.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=604800
+
+# Oyun verisi (pck) her güncellemede değişir: tarayıcı her açılışta kısa bir soruyla
+# yenisi var mı diye bakar, değişmediyse yeniden indirmez
+/index.pck
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate

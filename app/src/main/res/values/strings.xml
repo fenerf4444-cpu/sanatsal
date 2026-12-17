@@ -1,0 +1,240 @@
+<resources>
+    <string name="app_name">Sunflower Drive</string>
+    <string name="hud_title">Sunflower Drive</string>
+    <string name="hud_unit_kmh">km/h</string>
+    <string name="hud_unit_km">km</string>
+    <string name="hud_fly">Uç</string>
+    <string name="hud_land">İn</string>
+    <string name="hud_cruise">Sabit</string>
+    <string name="hud_autodrive">Oto</string>
+    <string name="hud_photo">Foto</string>
+    <string name="hud_info_card">Bilgi Kartı</string>
+    <string name="hud_forward">İleri</string>
+    <string name="hud_reverse">Geri</string>
+    <string name="hud_reverse_active">GERİ</string>
+    <string name="hud_double_tap_reverse">2× Geri</string>
+    <string name="hud_music_next">Müzik</string>
+    <string name="cd_music_next">Müzik veya AI beste değiştir</string>
+    <string name="hud_exit">Çıkış</string>
+    <string name="hud_run">Koş</string>
+    <string name="hud_exit_car">Arabadan İn</string>
+    <string name="hud_enter_car">Arabaya Bin</string>
+    <string name="cd_run">Koş</string>
+    <string name="cd_on_foot_toggle">Arabadan in veya arabaya bin</string>
+    <string name="hud_brush">Fırça</string>
+    <string name="hud_play">OYNA</string>
+    <string name="hud_free_roam">Serbest Gez</string>
+    <string name="hud_gear_format">Vites %1$d</string>
+    <string name="hud_key_f">F</string>
+    <string name="hud_key_w">W</string>
+    <string name="hud_key_s">S</string>
+    <string name="hud_key_a">A</string>
+    <string name="hud_key_d">D</string>
+    <string name="hud_label_drive">İleri</string>
+    <string name="hud_label_brake">Geri</string>
+    <string name="hud_label_steer">Yön</string>
+    <string name="cd_rain_toggle">Hava durumunu değiştir</string>
+    <string name="cd_weather_menu">Hava durumu menüsünü aç</string>
+    <string name="cd_sound_toggle">Sesi aç veya kapat</string>
+    <string name="cd_exit_drive">Menüye çık</string>
+    <string name="cd_brush_toggle">Yağlı boya fırça efektini aç veya kapat</string>
+    <string name="cd_pause">Duraklat veya menüyü aç</string>
+    <string name="cd_fly_toggle">Uçuş modunu aç veya kapat</string>
+    <string name="cd_cruise_toggle">Otomatik ileri sürüşü aç veya kapat</string>
+    <string name="cd_landscape_cycle">Sonraki tabloya geç</string>
+    <string name="cd_steer_left">Sola dön</string>
+    <string name="cd_steer_right">Sağa dön</string>
+    <string name="cd_brake">Fren yap</string>
+    <string name="cd_reverse">Geri git</string>
+    <string name="cd_gas">İleri sür</string>
+    <string name="cd_mini_map">Canlı görev haritası</string>
+    <string name="cd_speedometer">Hız göstergesi</string>
+    <string name="cd_mission_arrow">En yakın boya hedefine yön oku</string>
+
+    <string name="menu_subtitle">Yaşayan Van Gogh tablolarında boyaları topla, şehri ve tarlaları keşfet</string>
+    <string name="menu_start_drive">Maceraya Başla</string>
+    <string name="menu_resume_drive">Devam Et</string>
+    <string name="menu_restart">Baştan Başla</string>
+
+    <string name="hud_weather_sunny">Altın Güneş</string>
+    <string name="hud_weather_rain">Yıldızlı Yağmur</string>
+    <string name="weather_golden_sunlight">Altın Güneş</string>
+    <string name="weather_starry_rain">Yıldızlı Yağmur</string>
+    <string name="weather_misty_fog">Sisli Sabah</string>
+    <string name="hud_menu">Tablo Galerisi</string>
+
+    <string name="pause_title">Tuval Duraklatıldı</string>
+    <string name="pause_subtitle">İleri / Geri  ·  Sağ / Sol  ·  Oto İleri  ·  V Kamera</string>
+    <string name="pause_resume">Sürüşe Devam Et</string>
+    <string name="pause_main_menu">Tablo Menüsü</string>
+    <string name="pause_restart">Bölümü Sıfırla</string>
+
+    <string name="mission_progress_format">%1$d / %2$d boya · %3$d:%4$02d</string>
+    <string name="mission_lamps_format">%1$d / %2$d lamba · %3$d:%4$02d</string>
+    <string name="mission_progress_peace_format">%1$d / %2$d boya · ∞</string>
+    <string name="mission_lamps_peace_format">%1$d / %2$d lamba · ∞</string>
+    <string name="mission_intro_prefix">%1$d. Tablo: %2$s</string>
+    <string name="mission_start_btn">Başla · Dokun</string>
+    <string name="mission_won_title">Tablo tamamlandı!</string>
+    <string name="mission_won_next">Sıradaki: %1$s</string>
+    <string name="mission_won_all">Bütün tablolar bitti! Baştan</string>
+    <string name="mission_lost_title">Süre doldu</string>
+    <string name="mission_lost_desc">Boyalar kurudu. Bir daha dene.</string>
+    <string name="mission_lost_btn">Tekrar Dene</string>
+    <string name="mission_crow_penalty">-10 sn! Kargaya çarptın</string>
+    <string name="mission_bonus_time">+%1$d sn!</string>
+
+    <!-- Game Modes, Playable Camera Perspectives, Garage & HUD Controls -->
+    <string name="mode_adventure">Macera</string>
+    <string name="mode_peace">Huzur</string>
+    <string name="cam_chase">Takip</string>
+    <string name="cam_wide_rear">Geniş Arka</string>
+    <string name="cam_front">Ön Manzara</string>
+    <string name="cam_left">Sol Çevre</string>
+    <string name="cam_right">Sağ Çevre</string>
+    <string name="cam_rear">Arka Görüş</string>
+    <string name="cam_sky">Gökyüzü</string>
+    <string name="cam_close">Alçak Yol</string>
+    <string name="cam_cockpit">Kokpit</string>
+    <string name="cam_hood">Kaput</string>
+    <string name="cam_birds_eye">Kuş Bakışı</string>
+    <string name="cam_cinematic">Viraj</string>
+    <string name="cam_detail">Detay</string>
+    <string name="cam_reset_look">360° Sıfırla</string>
+    <string name="cam_drag_hint">360° Bakış: Parmağınla sürükle</string>
+    <string name="car_mavi_kirlangic_name">Mavi Kırlangıç</string>
+    <string name="car_mavi_kirlangic_desc">Krom ızgaralı, akıcı 1950’ler klasik Fransız kupesi.</string>
+    <string name="car_altin_pars_name">Altın Pars</string>
+    <string name="car_altin_pars_desc">Uzun kaputlu, çift krom tamponlu zarif altın spor kupe.</string>
+    <string name="car_kirmizi_gezgin_name">Kırmızı Gezgin</string>
+    <string name="car_kirmizi_gezgin_desc">Yuvarlak çamurluklu, beyaz yanak lastikli neşeli klasik.</string>
+    <string name="car_gumus_zarafet_name">Gümüş Zarafet</string>
+    <string name="car_gumus_zarafet_desc">İnci tavanlı ve parlayan jantlı gümüş grand tourer.</string>
+    <string name="car_turkuaz_kupe_name">Turkuaz Kupe</string>
+    <string name="car_turkuaz_kupe_desc">Provence rüzgârına uyumlu, yüksek sürüş keyifli klasik kupe.</string>
+    <string name="menu_tab_chapters">Tablo Seç</string>
+    <string name="menu_tab_garage">Arabam</string>
+    <string name="menu_tab_story">Hikâye</string>
+    <string name="menu_tab_gallery">Galeri</string>
+    <string name="menu_tab_settings">Ayarlar</string>
+    <string name="menu_tab_help">Nasıl Oynanır</string>
+    <string name="menu_tab_bible">Sanat Kitabı</string>
+    <string name="hub_dock_story">Hikâye</string>
+    <string name="hub_dock_chapters">Tablolar</string>
+    <string name="hub_dock_garage">Garaj</string>
+    <string name="hub_dock_gallery">Galeri</string>
+    <string name="hub_dock_settings">Ayarlar</string>
+    <string name="hub_dock_help">Yardım</string>
+    <string name="menu_mode_label">Oyun Modu</string>
+    <string name="garage_color_cd">Araba rengi %1$d</string>
+    <string name="hud_horn">Korna</string>
+    <string name="hud_handbrake">El Freni</string>
+    <string name="hud_peace_tag">Huzur</string>
+    <string name="cd_camera_cycle">Kamera açısını değiştir</string>
+    <string name="cd_horn">Korna çal</string>
+    <string name="cd_handbrake">El freni çek</string>
+    <string name="cd_autodrive_toggle">Otomatik sürüşü aç veya kapat</string>
+    <string name="cd_photo_capture">Fotoğraf çek</string>
+    <string name="cd_info_card">Tablo bilgi kartını aç</string>
+    <string name="cd_back">Geri dön</string>
+
+    <!-- 12 Painted Worlds -->
+    <string name="chapter_starry_name">Yıldızlı Gece Vadisi</string>
+    <string name="chapter_starry_year">Saint-Rémy · Gece</string>
+    <string name="chapter_starry_intro">Yıldızlı Gece Vadisi. Servi ağaçları arasında keman sesi yankılanıyor, gökyüzü kobalt girdaplarla dönüyor. 8 parlayan yıldızı topla.</string>
+    <string name="chapter_starry_fact">Dönen kobalt gökyüzü, yükselen koyu serviler ve Saint-Rémy köy silüeti 360 derece canlı tuval olarak örüldü.</string>
+
+    <string name="chapter_sunflowers_name">Altın Ayçiçeği Tarlaları</string>
+    <string name="chapter_sunflowers_year">Arles · Öğle Güneşi</string>
+    <string name="chapter_sunflowers_intro">Arles\'ın altın tarlaları. Buharlı tren kobalt dumanlarıyla geçerken, tarladaki ressam ve kemancının yanında 12 sarı boya damlası topla.</string>
+    <string name="chapter_sunflowers_fact">Sıcak kadmiyum sarısı ve toprak tonları ön planda parlar, buharlı tren ve köy tepeleri ufka uzanır.</string>
+
+    <string name="chapter_cafe_name">Fransız Kafe Sokakları</string>
+    <string name="chapter_cafe_year">Arles · Gece Lambaları</string>
+    <string name="chapter_cafe_intro">Işıklı kafeler ve sohbet eden sokak sakinleri. Taş sokaktaki 10 feneri yakarak geceyi aydınlat.</string>
+    <string name="chapter_cafe_fact">Sıcak amber tente ışıkları, parke taş yansımaları ve koyu lacivert gökyüzü kontrastı oluşturur.</string>
+
+    <string name="chapter_riverside_name">Nehir Kıyısı Düşleri</string>
+    <string name="chapter_riverside_year">Rhône · Mavi Saat</string>
+    <string name="chapter_riverside_intro">Rhône kıyısında kemerli taş köprü ve kıyı çiçekleri. Mavi saat ışığında 10 su damlası topla.</string>
+    <string name="chapter_riverside_fact">Yatay fırça darbeleriyle boyanmış su yüzeyi gökyüzünün altın ve kobalt tonlarını yansıtır.</string>
+
+    <string name="chapter_almond_name">Badem Çiçeği Kıyısı</string>
+    <string name="chapter_almond_year">Provence · Bahar Sabahı</string>
+    <string name="chapter_almond_intro">Pembe çiçekli dallar altında ressam tuvalini boyuyor. Kuş cıvıltıları eşliğinde rüzgârda savrulan 14 pembe boyayı yakala.</string>
+    <string name="chapter_almond_fact">Turkuaz gökyüzü ve kıyı koyu, bahar dallarının yumuşak pembe-beyaz darbeleriyle bütünleşir.</string>
+
+    <string name="chapter_wheatfield_name">Altın Buğday Diyarı</string>
+    <string name="chapter_wheatfield_year">Auvers · Fırtına Öncesi</string>
+    <string name="chapter_wheatfield_intro">Altın başakların arasında nostaljik buharlı tren ilerliyor! Alçaktan uçan kargalardan kaçınarak 10 mavi damla topla.</string>
+    <string name="chapter_wheatfield_fact">Üçe ayrılan toprak yol, rüzgârlı buğday başakları ve fırtına öncesi çivit bulutlarıyla dramatik derinlik kurar.</string>
+
+    <string name="chapter_autumn_name">Sonbahar Orman Yolu</string>
+    <string name="chapter_autumn_year">Barbizon · Sisli Sabah</string>
+    <string name="chapter_autumn_intro">Kızıl-turuncu orman yaprakları ve keman melodisi. Sabah sisi içinde süzülen 10 kehribar damlayı topla.</string>
+    <string name="chapter_autumn_fact">Kızıl-turuncu ağaç tepeleri arasından süzülen sabah ışığı ve yapraklı orman yolu tabloyu tamamlar.</string>
+
+    <string name="chapter_mediterranean_name">Akdeniz Köyü</string>
+    <string name="chapter_mediterranean_year">Côte d\'Azur · Parlak Öğle</string>
+    <string name="chapter_mediterranean_intro">Beyaz taş evler, mavi panjurlar, sahilde süsen çiçekleri ve zeytinlikler. Sahil boyunca 10 turkuaz boya topla.</string>
+    <string name="chapter_mediterranean_fact">Kireç beyazı duvarlar, kobalt panjurlar ve gümüşi zeytin yaprakları sıcak Akdeniz ışığında parlar.</string>
+
+    <string name="chapter_mountain_name">Dağ Geçidi</string>
+    <string name="chapter_mountain_year">Alpler · Sisli Zirve</string>
+    <string name="chapter_mountain_intro">Yüksek kayalık zirveler ve taş tüneller. Kartalların süzüldüğü geçitte 10 dağ kristali topla.</string>
+    <string name="chapter_mountain_fact">Katmanlı granit kayalar, yol üstü taş kemer tünel ve sisli vadiler üç boyutlu perspektif sunar.</string>
+
+    <string name="chapter_montmartre_name">Montmartre Yel Değirmenleri</string>
+    <string name="chapter_montmartre_year">Paris · 1886</string>
+    <string name="chapter_montmartre_intro">Paris\'in yüksek tepesi Montmartre. Ahşap yel değirmenleri dönüyor, küçük bahçeler taş sokaklara açılıyor. Tepede 10 boya damlası topla.</string>
+    <string name="chapter_montmartre_fact">Blute-Fin Yel Değirmeni etrafındaki ahşap merdivenler, taş duvarlar ve Paris ışığı sıcak toprak tonlarıyla parlar.</string>
+
+    <string name="chapter_lavender_name">Lavanta Düşleri</string>
+    <string name="chapter_lavender_year">Valensole · Pastel Gün Batımı</string>
+    <string name="chapter_lavender_intro">Mor lavanta tepelerinde ressam manzarayı çiziyor. Gün batımında 12 mor damla topla.</string>
+    <string name="chapter_lavender_fact">Ritmik mor lavanta sıraları gün batımının pembe-altın gökyüzüyle tepelerde buluşur.</string>
+
+    <string name="chapter_snow_name">Karla Kaplı Köy</string>
+    <string name="chapter_snow_year">Kış Masalı · Kar Yağışı</string>
+    <string name="chapter_snow_intro">Karlı çatılar, sıcak ışıklı pencereler ve neşeli köylüler. Yumuşak kar altında 10 altın ışık topla.</string>
+    <string name="chapter_snow_fact">Soğuk mavi kar gölgeleri ile pencereden sızan sıcak kehribar ışığı klasik kış tablosu dengesi kurar.</string>
+
+    <!-- Vintage Car Radio & Chapter Melodies -->
+    <string name="radio_title">Bölüm Müziği &amp; Radyo</string>
+    <string name="radio_station_chapter">Bölüm Müziği</string>
+    <string name="radio_station_classical">Klasik Vals</string>
+    <string name="radio_station_accordion">Paris Akordeonu</string>
+    <string name="radio_station_romance">Akşam Romansı</string>
+    <string name="radio_station_ai">AI Beste</string>
+    <string name="radio_next_station">Değiştir</string>
+    <string name="cd_radio_toggle">Müziği aç veya duraklat</string>
+    <string name="cd_radio_next">Sonraki müzik kanalına geç</string>
+    <string name="ai_compose_btn">AI Beste</string>
+    <string name="ai_composing_hint">AI beste hazırlanıyor…</string>
+    <string name="cd_ai_compose">Sahneye özel AI müzik bestele</string>
+
+    <!-- Animated Van Gogh Driver -->
+    <string name="driver_name">Vincent</string>
+    <string name="driver_role_badge">Sürücü: Van Gogh</string>
+    <string name="cd_driver_portrait">Hareketli Van Gogh sürücü portresi</string>
+
+    <!-- World Art Bible Sheet -->
+    <string name="bible_title">Painted Worlds · Dünya Sanat Kitabı</string>
+    <string name="bible_subtitle">12 Boyalı Dünya · 360° Kamera Açıları · Fırça ve Malzeme Rehberi</string>
+    <string name="bible_sheet_worlds">12 Boyalı Dünya Contact Sheet (4×3)</string>
+    <string name="bible_sheet_angles">360° ve 12 Kamera Açısı Contact Sheet (4×3)</string>
+    <string name="bible_sheet_materials">Malzeme, Gökyüzü ve Mimari Etütleri (4×3)</string>
+    <string name="bible_open_gallery">Sanat Kitabını Aç</string>
+    <string name="bible_close">Kapat</string>
+    <string name="bible_camera_strip_title">360° Kamera Açıları (Dokunarak Dene)</string>
+
+    <!-- On-Foot Brush Restoration & Black Cat Companion -->
+    <string name="hud_paint_touch">Fırçayı Dokun</string>
+    <string name="cd_paint_touch">Fırçayı dokundur ve renksiz tuvali canlandır</string>
+    <string name="hud_canvas_progress">Tuval: %1$d/%2$d</string>
+    <string name="hud_brush_hint_car">Arabadan inip fırçanla boya!</string>
+    <string name="hud_brush_hint_foot">Fırçayı Dokun\'a bas!</string>
+    <string name="hub_brush_score">Altın Fırça: %1$d</string>
+    <string name="cat_companion_hint">Kara kedi yanında</string>
+    <string name="victory_brush_score">Altın Fırça Puanı: %1$d</string>
+</resources>

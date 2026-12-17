@@ -1,0 +1,108 @@
+; Van Gogh Yolculuğu - Godot 4 projesi
+; Bu dosyayı Godot ile aç (Proje Yöneticisi > İçe Aktar > bu klasördeki project.godot).
+
+config_version=5
+
+[application]
+
+config/name="Van Gogh Yolculuğu"
+config/description="Van Gogh tablolarının içinde eski bir arabayla huzurlu bir yolculuk."
+config/version="1.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://icon.svg"
+config/quit_on_go_back=false
+boot_splash/bg_color=Color(0.04, 0.09, 0.28, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+GameData="*res://scripts/autoload/game_data.gd"
+Sound="*res://scripts/autoload/sound.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+window/vsync/vsync_mode=1
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.web="gl_compatibility"
+rendering_device/fallback_to_opengl3=true
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+environment/defaults/default_clear_color=Color(0.12, 0.3, 0.7, 1)
+
+[shader_globals]
+
+g_brush={
+"type": "float",
+"value": 1.0
+}
+
+env_zenith={
+"type": "vec3",
+"value": Vector3(0.2, 0.45, 0.85)
+}
+env_horizon={
+"type": "vec3",
+"value": Vector3(0.6, 0.8, 0.9)
+}
+env_ground={
+"type": "vec3",
+"value": Vector3(0.3, 0.35, 0.2)
+}
+env_sun={
+"type": "vec3",
+"value": Vector3(0.4, 0.6, -0.5)
+}
+env_sun_color={
+"type": "vec3",
+"value": Vector3(1.0, 0.95, 0.85)
+}
+env_k={
+"type": "float",
+"value": 1.0
+}
+t_amp={
+"type": "float",
+"value": 1.0
+}
+t_curve={
+"type": "float",
+"value": 0.0
+}
+t_water={
+"type": "float",
+"value": 0.0
+}
+t_night={
+"type": "float",
+"value": 0.0
+}
+t_snow={
+"type": "float",
+"value": 0.0
+}
+t_wind={
+"type": "float",
+"value": 0.6
+}

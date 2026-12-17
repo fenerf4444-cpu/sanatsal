@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, height=device-height, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<meta name="theme-color" content="#14204a">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="description" content="Van Gogh tablolarının içinde araba sürdüğün boyalı bir yolculuk oyunu.">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: #14204a;
+	overflow: hidden;
+	touch-action: none;
+	overscroll-behavior: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	position: fixed;
+	inset: 0;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background: radial-gradient(ellipse at 70% 20%, #f5d14a 0%, #f5d14a 3%, rgba(245, 209, 74, 0) 9%),
+		radial-gradient(ellipse at 50% 120%, #2b5aa8 0%, #14204a 60%, #0b1230 100%);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 14%;
+	width: 60%;
+	max-width: 420px;
+	height: 14px;
+	margin: 0 auto;
+	-webkit-appearance: none;
+	appearance: none;
+	border: 2px solid #f5d14a;
+	border-radius: 9px;
+	background: #0b1230;
+	overflow: hidden;
+}
+#status-progress::-webkit-progress-bar { background: #0b1230; }
+#status-progress::-webkit-progress-value { background: linear-gradient(90deg, #f5a51e, #f5d14a); }
+#status-progress::-moz-progress-bar { background: linear-gradient(90deg, #f5a51e, #f5d14a); }
+
+#status-title {
+	font-family: Georgia, 'Times New Roman', serif;
+	color: #f5d14a;
+	font-size: clamp(26px, 6vw, 54px);
+	text-align: center;
+	text-shadow: 0 3px 0 #0b1230;
+	margin: 0 1rem 0.4rem;
+}
+
+#status-text {
+	position: absolute;
+	bottom: calc(14% + 26px);
+	left: 0;
+	right: 0;
+	text-align: center;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	color: #f4ead2;
+	font-size: 16px;
+}
+
+#fs-button {
+	position: fixed;
+	left: 50%;
+	top: 8px;
+	transform: translateX(-50%);
+	z-index: 5;
+	display: none;
+	padding: 6px 14px;
+	border-radius: 16px;
+	border: 2px solid #f5d14a;
+	background: rgba(20, 32, 74, 0.8);
+	color: #f5d14a;
+	font: 600 14px 'Noto Sans', Arial, sans-serif;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Tarayıcın bu oyunu gösteremiyor.
+		</canvas>
+
+		<noscript>
+			Oyun için tarayıcıda JavaScript açık olmalı.
+		</noscript>
+
+		<button id="fs-button" type="button">Tam ekran</button>
+
+		<div id="status">
+			<div id="status-title">Van Gogh Yolculuğu</div>
+			<div id="status-text">Tablo hazırlanıyor…</div>
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('Oyun açılamadı. Sayfayı yenilemeyi dene.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	// Telefonda tam ekran düğmesi: tarayıcının adres çubuğu oyunu daraltmasın
+	function setupFullscreen() {
+		const btn = document.getElementById('fs-button');
+		const root = document.documentElement;
+		const can = root.requestFullscreen || root.webkitRequestFullscreen;
+		const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+		if (!can || !touch) {
+			return;
+		}
+		const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+		const sync = () => { btn.style.display = isFull() ? 'none' : 'block'; };
+		btn.addEventListener('click', () => {
+			const p = can.call(root);
+			if (p && p.catch) {
+				p.catch(() => {});
+			}
+		});
+		document.addEventListener('fullscreenchange', sync);
+		document.addEventListener('webkitfullscreenchange', sync);
+		sync();
+	}
+	document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Bu tarayıcı oyunu çalıştıramıyor.\nChrome, Edge, Firefox ya da güncel Safari ile dene.\nEksik özellikler:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		const statusText = document.getElementById('status-text');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					const pct = Math.min(100, Math.round(current * 100 / total));
+					statusText.textContent = pct < 100 ? 'Tablo hazırlanıyor… %' + pct : 'Boyalar karıştırılıyor…';
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+			setupFullscreen();
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

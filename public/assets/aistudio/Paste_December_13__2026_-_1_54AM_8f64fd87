@@ -1,0 +1,1141 @@
+Oyunu üç Van Gogh tablosunda geçen, her birinin kendi hedefi olan bir maceraya çeviriyoruz.
+
+Ayçiçekleri (Arles, 1888): öğle güneşi. 12 sarı boya damlası topla.
+Kargalı Buğday Tarlası (Auvers, 1890): fırtına, yağmur ve altın başaklar. Damlaları kargalar koruyor. Yere dalan bir kargaya çarparsan 10 saniye kaybedersin.
+Yıldızlı Gece (Saint-Rémy, 1889): gökyüzü tablodaki gibi girdaplarla dönüyor, yıldızlar parlıyor. Yere düşen 8 yıldızı topla.
+
+Her bölümde süre sınırı, dolan bir boya çubuğu ve en yakın damlayı gösteren bir ok var. Bölüm bitince tablo hakkında kısa, gerçek bir bilgi çıkıyor. Damlayı aldığında çınlama, kargaya çarptığında boğuk bir ses duyuluyor.
+
+1) Yeni dosya: src/levels.js
+
+import * as THREE from 'three';
+
+// Her tablo bir bölüm: renkler, hava ve hedef burada
+export const LEVELS = [
+  {
+    name: 'Ayçiçekleri',
+    intro: 'Arles, 1888. Vincent sarı boyasını tarlaya dökmüş. Tabloyu tamamlamak için 12 sarı damla topla.',
+    fact: 'Van Gogh ayçiçeği serisini Arles\'taki Sarı Ev\'de, Gauguin\'in kalacağı odayı süslemek için yaptı.',
+    goal: 12, time: 180, color: 0xffc21a, light: 1,
+    fog: 0xffd6a0, zenith: 0x6f9fd8, sun: 0xffc98a, sunHeight: 14, fogDensity: 0.013,
+    groundLow: 0x4f6e26, groundHigh: 0x8f9a3c, flowerTint: 0xffffff,
+    rain: false, crows: 0, starry: 0
+  },
+  {
+    name: 'Kargalı Buğday Tarlası',
+    intro: 'Auvers, 1890. Fırtına yaklaşıyor. Kargaların koruduğu 10 mavi damlayı topla. Alçaktan uçan kargaya çarpma!',
+    fact: 'Temmuz 1890\'da Auvers-sur-Oise\'da yapıldı. Çoğu zaman son tablosu sanılır ama ondan sonra da resim yaptı.',
+    goal: 10, time: 200, color: 0x3d6fd6, light: 0.8,
+    fog: 0x8a95a0, zenith: 0x1f3b73, sun: 0xffe2a0, sunHeight: 10, fogDensity: 0.011,
+    groundLow: 0x6b6a22, groundHigh: 0xc9a43a, flowerTint: 0xffd36a,
+    rain: true, crows: 40, starry: 0
+  },
+  {
+    name: 'Yıldızlı Gece',
+    intro: 'Saint-Rémy, 1889. Gökyüzü dönüyor, yıldızlar tarlaya düşmüş. 8 yıldızı topla.',
+    fact: 'Haziran 1889\'da Saint-Rémy\'deki hastanede, odasının penceresinden gördüğü manzarayı gündüz hafızasından boyadı.',
+    goal: 8, time: 220, color: 0xfff2a8, light: 0.45,
+    fog: 0x1d2a55, zenith: 0x0b1438, sun: 0x8fa8ff, sunHeight: 30, fogDensity: 0.012,
+    groundLow: 0x1f3326, groundHigh: 0x34503a, flowerTint: 0x5a6a9a,
+    rain: false, crows: 0, starry: 1
+  }
+];
+
+const _m = new THREE.Object3D();
+
+export class Game {
+  constructor({ scene, heightAt, onLevel, onReset, onPickup, onHit }) {
+    Object.assign(this, { heightAt, onLevel, onReset, onPickup, onHit });
+    this.items = [];
+    this.crows = [];
+    this.t = 0;
+
+    // Boya damlaları: parlak, sisle bile seçilsin diye ton ayarı yok
+    this.dropMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    this.dropMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.55, 1), this.dropMat, 20);
+    this.dropMesh.frustumCulled = false;
+    scene.add(this.dropMesh);
+
+    // Kargalar: iki üçgen kanat, çırpma hareketi ölçekle yapılıyor
+    const wing = new THREE.BufferGeometry();
+    wing.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0.35, -1, 0.35, -0.15, 0, 0, -0.3,
+      0, 0, 0.35, 0, 0, -0.3, 1, 0.35, -0.15
+    ], 3));
+    this.crowMesh = new THREE.InstancedMesh(
+      wing, new THREE.MeshBasicMaterial({ color: 0x14110f, side: THREE.DoubleSide }), 60);
+    this.crowMesh.frustumCulled = false;
+    this.crowMesh.count = 0;
+    scene.add(this.crowMesh);
+
+    this.buildUI();
+    addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') this.confirm(); });
+    this.load(0);
+  }
+
+  get playing() { return this.mode === 'play'; }
+
+  buildUI() {
+    const panel = document.createElement('div');
+    Object.assign(panel.style, {
+      position: 'fixed', top: '14px', left: '50%', transform: 'translateX(-50%)', width: '260px',
+      color: '#fff', font: '600 15px system-ui', textAlign: 'center',
+      textShadow: '0 1px 3px rgba(0,0,0,.6)', pointerEvents: 'none'
+    });
+    this.titleEl = document.createElement('div');
+    const bar = document.createElement('div');
+    Object.assign(bar.style, { height: '10px', margin: '6px 0', borderRadius: '5px', background: 'rgba(255,255,255,.25)', overflow: 'hidden' });
+    this.fillEl = document.createElement('div');
+    Object.assign(this.fillEl.style, { height: '100%', width: '0%', transition: 'width .3s' });
+    bar.appendChild(this.fillEl);
+    this.infoEl = document.createElement('div');
+    this.arrowEl = document.createElement('div');
+    this.arrowEl.textContent = '▲';
+    Object.assign(this.arrowEl.style, { fontSize: '28px', marginTop: '4px' });
+    panel.append(this.titleEl, bar, this.infoEl, this.arrowEl);
+    document.body.appendChild(panel);
+
+    this.banner = document.createElement('div');
+    Object.assign(this.banner.style, {
+      position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 'min(380px, 86vw)',
+      padding: '24px 28px', borderRadius: '16px', background: 'rgba(25,20,12,.75)', color: '#fff',
+      font: '16px/1.5 Georgia, serif', textAlign: 'center', cursor: 'pointer'
+    });
+    this.bannerTitle = document.createElement('div');
+    this.bannerTitle.style.font = '700 24px Georgia, serif';
+    this.bannerText = document.createElement('div');
+    this.bannerText.style.margin = '10px 0 18px';
+    this.bannerBtn = document.createElement('div');
+    Object.assign(this.bannerBtn.style, { display: 'inline-block', padding: '8px 18px', borderRadius: '20px', background: '#f2b632', color: '#2a1d05', font: '700 15px system-ui' });
+    this.banner.append(this.bannerTitle, this.bannerText, this.bannerBtn);
+    this.banner.addEventListener('pointerdown', () => this.confirm());
+    document.body.appendChild(this.banner);
+  }
+
+  showBanner(title, text, button) {
+    this.bannerTitle.textContent = title;
+    this.bannerText.textContent = text;
+    this.bannerBtn.textContent = button;
+    this.banner.style.display = 'block';
+  }
+
+  load(i) {
+    this.index = i;
+    this.level = LEVELS[i];
+    this.onLevel(this.level);
+    this.onReset();
+    this.count = 0;
+    this.time = this.level.time;
+    this.hitCooldown = 0;
+    this.placeItems();
+    const hex = new THREE.Color(this.level.color);
+    this.dropMat.color.copy(hex);
+    this.fillEl.style.background = '#' + hex.getHexString();
+    this.mode = 'intro';
+    this.showBanner(`${i + 1}. Tablo: ${this.level.name}`, this.level.intro, 'Başla · Enter');
+    this.refreshHUD();
+  }
+
+  placeItems() {
+    const n = this.level.goal + 2;   // iki yedek damla: hepsini bulmak şart değil
+    this.items = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+      const r = 45 + Math.random() * 170;
+      let x = Math.sin(a) * r, z = -Math.cos(a) * r;
+      // Yarısı yolun üstünde (kolay ama uzak), yarısı tarlanın içinde (yavaşlatır)
+      if (i % 2 === 0) {
+        if (Math.random() < 0.5) x = 192 * Math.round(x / 192);
+        else z = 160 * Math.round(z / 160);
+      }
+      this.items.push({ x, z, y: this.heightAt(x, z) + 1.3, taken: false });
+    }
+    this.dropMesh.count = n;
+
+    // Her damlanın etrafında birkaç karga döner
+    this.crows = [];
+    const perItem = this.level.crows ? Math.ceil(this.level.crows / n) : 0;
+    this.items.forEach((_, k) => {
+      for (let j = 0; j < perItem && this.crows.length < 60; j++) {
+        this.crows.push({
+          item: k, r: 4 + Math.random() * 4, phase: Math.random() * 6.28,
+          speed: (0.6 + Math.random() * 0.6) * (Math.random() < 0.5 ? -1 : 1),
+          dip: 0.5 + Math.random() * 0.5, x: 0, y: 99, z: 0
+        });
+      }
+    });
+    this.crowMesh.count = this.crows.length;
+  }
+
+  update(dt, car) {
+    this.t += dt;
+
+    // Damlalar döner, süzülür ve nabız gibi atar
+    this.items.forEach((it, i) => {
+      _m.position.set(it.x, it.y + Math.sin(this.t * 2 + i) * 0.25, it.z);
+      _m.rotation.set(this.t, this.t * 1.3, 0);
+      _m.scale.setScalar(it.taken ? 0 : 1 + 0.15 * Math.sin(this.t * 5 + i));
+      _m.updateMatrix();
+      this.dropMesh.setMatrixAt(i, _m.matrix);
+    });
+    this.dropMesh.instanceMatrix.needsUpdate = true;
+
+    // Kargalar daire çizer, ara sıra yere dalar
+    this.crows.forEach((c, i) => {
+      const it = this.items[c.item];
+      const a = c.phase + this.t * c.speed;
+      const x = it.x + Math.cos(a) * c.r, z = it.z + Math.sin(a) * c.r;
+      const ground = this.heightAt(x, z);
+      const lift = 0.8 + 4 * (0.5 + 0.5 * Math.sin(this.t * 0.8 * c.dip + c.phase));
+      c.x = x; c.z = z; c.y = lift;
+      _m.position.set(x, ground + lift, z);
+      _m.rotation.set(0, -a + (c.speed > 0 ? 0 : Math.PI), 0);
+      _m.scale.set(1, Math.sin(this.t * 14 + i) * 1.4, 1);
+      _m.updateMatrix();
+      this.crowMesh.setMatrixAt(i, _m.matrix);
+    });
+    if (this.crows.length) this.crowMesh.instanceMatrix.needsUpdate = true;
+
+    if (this.mode !== 'play') return;
+    this.time -= dt;
+    this.hitCooldown -= dt;
+
+    for (const it of this.items) {
+      if (!it.taken && Math.hypot(it.x - car.x, it.z - car.z) < 2.6) {
+        it.taken = true;
+        this.count++;
+        this.onPickup();
+      }
+    }
+    if (this.hitCooldown <= 0) {
+      for (const c of this.crows) {
+        if (c.y < 2.2 && Math.hypot(c.x - car.x, c.z - car.z) < 2.2) {
+          this.time -= 10;
+          this.hitCooldown = 2;
+          this.onHit();
+          break;
+        }
+      }
+    }
+
+    if (this.count >= this.level.goal) {
+      this.mode = 'won';
+      const next = LEVELS[this.index + 1];
+      this.showBanner('Tablo tamamlandı!', this.level.fact,
+        next ? `Sıradaki: ${next.name} · Enter` : 'Üç tablo bitti! Baştan · Enter');
+    } else if (this.time <= 0) {
+      this.mode = 'lost';
+      this.showBanner('Süre doldu', 'Boyalar kurudu. Bir daha dene.', 'Tekrar · Enter');
+    }
+    this.refreshHUD(car);
+  }
+
+  refreshHUD(car) {
+    this.titleEl.textContent = this.level.name;
+    this.fillEl.style.width = Math.min(100, (this.count / this.level.goal) * 100) + '%';
+    const t = Math.max(0, Math.ceil(this.time));
+    this.infoEl.textContent = `${this.count} / ${this.level.goal} boya · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    if (!car) return;
+    // En yakın damlaya dönen ok: yukarı = arabanın önü
+    let best = null, bestD = Infinity;
+    for (const it of this.items) {
+      if (it.taken) continue;
+      const d = Math.hypot(it.x - car.x, it.z - car.z);
+      if (d < bestD) { bestD = d; best = it; }
+    }
+    if (best) {
+      const bearing = Math.atan2(-(best.x - car.x), -(best.z - car.z));
+      this.arrowEl.style.transform = `rotate(${car.angle - bearing}rad)`;
+    }
+  }
+
+  confirm() {
+    if (this.mode === 'intro') { this.mode = 'play'; this.banner.style.display = 'none'; }
+    else if (this.mode === 'won') this.load((this.index + 1) % LEVELS.length);
+    else if (this.mode === 'lost') this.load(this.index);
+  }
+}
+
+2) src/main.js içinde beş değişiklik:
+
+A) En üstteki import satırlarının altına ekle:
+
+import { Game } from './levels.js';
+
+B) Gökyüzünü değiştir. // Gökyüzü: satırından scene.add(sky); satırına kadar olan bölümün yerine bunu koy. Yeni gökyüzü gündüz eskisi gibi, gece ise Yıldızlı Gece'deki gibi dönüyor:
+
+// Gökyüzü: gündüz gradyan + güneş, gece Van Gogh girdapları + yıldızlar
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(400, 48, 24),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      sunDir: { value: SUN_DIR },
+      horizon: { value: FOG },
+      zenith: { value: new THREE.Color(0x6f9fd8) },
+      uStarry: { value: 0 },
+      uTime: { value: 0 }
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 sunDir, horizon, zenith;
+      uniform float uStarry, uTime;
+      varying vec3 vDir;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0, a = 0.5;
+        for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+        return v;
+      }
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 col = mix(horizon, zenith, pow(clamp(d.y, 0.0, 1.0), 0.6));
+        float s = max(dot(d, sunDir), 0.0);
+        col += (1.0 - uStarry) * (vec3(1.0, 0.75, 0.4) * pow(s, 8.0) * 0.6
+                                + vec3(1.0, 0.9, 0.7) * smoothstep(0.9985, 0.9995, s) * 3.0);
+        if (uStarry > 0.0) {
+          vec2 uv = vec2(atan(d.x, d.z), d.y * 2.5);       // gökyüzünü düz bir tuvale aç
+          vec2 c = uv - vec2(0.6, 0.9);                    // girdabın merkezi
+          float ang = 2.5 * exp(-length(c) * 1.5) + uTime * 0.05;
+          c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
+          float swirl = fbm(c * 3.0 + vec2(uTime * 0.02, 0.0));
+          float strokes = sin(uv.y * 18.0 + swirl * 6.0) * 0.5 + 0.5;   // fırça izleri
+          vec3 night = mix(vec3(0.05, 0.12, 0.35), vec3(0.25, 0.45, 0.8), swirl);
+          night = mix(night, vec3(0.75, 0.85, 0.95), smoothstep(0.62, 0.8, swirl) * strokes * 0.6);
+          // Yıldızlar: ızgarada rastgele hücreler, çevrelerinde ışık halesi
+          vec2 g = uv * vec2(4.0, 3.0);
+          vec2 id = floor(g), f = fract(g) - 0.5;
+          float h = hash(id);
+          if (h > 0.75) {
+            vec2 o = (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.5;
+            float sd = length(f - o);
+            float tw = 0.7 + 0.3 * sin(uTime * 2.0 + h * 30.0);
+            night += vec3(1.0, 0.92, 0.5) * (smoothstep(0.12, 0.0, sd) * 1.5 + smoothstep(0.3, 0.1, sd) * 0.35) * tw;
+          }
+          night += vec3(1.0, 0.85, 0.35) * (smoothstep(0.999, 0.9996, s) * 2.5 + pow(s, 60.0) * 0.8); // ay
+          col = mix(col, mix(horizon, night, smoothstep(-0.05, 0.15, d.y)), uStarry);
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  })
+);
+sky.renderOrder = -1;
+scene.add(sky);
+
+C) Gökyüzü ışığına isim ver. Şu satırı bul:
+
+scene.add(new THREE.HemisphereLight(0x9fc0ff, 0x6b4a2a, 0.9));
+
+Yerine bunu koy:
+
+const hemi = new THREE.HemisphereLight(0x9fc0ff, 0x6b4a2a, 0.9);
+scene.add(hemi);
+
+D) renderer.setAnimationLoop(...) satırının hemen üstüne ekle:
+
+// ---------- BÖLÜMLER ----------
+let lightLevel = 1;
+function applyLevel(lvl) {
+  FOG.set(lvl.fog);
+  scene.fog.density = lvl.fogDensity;
+  ZENITH_DRY.set(lvl.zenith);
+  ZENITH_RAIN.copy(ZENITH_DRY).multiplyScalar(0.6);
+  sun.color.set(lvl.sun);
+  SUN_DIR.set(30, lvl.sunHeight, 20).normalize();
+  SUN_OFFSET.copy(SUN_DIR).multiplyScalar(60);
+  low.set(lvl.groundLow);
+  high.set(lvl.groundHigh);
+  flowerMat.color.set(lvl.flowerTint);   // köşe renkleriyle çarpılır: sarı çiçek, altın başak, gece mavisi
+  sky.material.uniforms.uStarry.value = lvl.starry;
+  lightLevel = lvl.light;
+  raining = lvl.rain;
+  rain.value = lvl.rain ? 1 : 0;
+  scene.fog.color.copy(FOG).lerp(RAIN_FOG, rain.value);
+  sky.material.uniforms.zenith.value.copy(ZENITH_DRY).lerp(ZENITH_RAIN, rain.value);
+  scene.environment = pmrem.fromScene(envScene).texture;  // yansımalar yeni gökyüzünü göstersin
+}
+function resetCar() {
+  Object.assign(state, { x: 0, z: 0, speed: 0, angle: 0, steer: 0 });
+  camPos.set(0, heightAt(0, 10) + 4, 10);
+  rebuildGround(0, 0);
+  rebuildField(0, 0);
+}
+function chime(from, to) {
+  if (!audio || muted) return;
+  const t = audio.ctx.currentTime, o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + 0.15);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  o.connect(g).connect(audio.master);
+  o.start(t);
+  o.stop(t + 0.55);
+}
+const game = new Game({
+  scene, heightAt,
+  onLevel: applyLevel,
+  onReset: resetCar,
+  onPickup: () => chime(880, 1320),   // damla: yükselen çınlama
+  onHit: () => chime(300, 110)        // karga: düşen boğuk ses
+});
+
+E) Döngünün tamamını değiştir. renderer.setAnimationLoop(() => { ... }); bloğunun yerine bunu koy:
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  windTime.value += dt;
+  sky.material.uniforms.uTime.value = windTime.value;
+
+  rain.value = THREE.MathUtils.clamp(rain.value + (raining ? 0.5 : -0.5) * dt, 0, 1);
+  scene.fog.color.copy(FOG).lerp(RAIN_FOG, rain.value);
+  sky.material.uniforms.zenith.value.copy(ZENITH_DRY).lerp(ZENITH_RAIN, rain.value);
+  sun.intensity = (3.0 - 1.8 * rain.value) * lightLevel;
+  hemi.intensity = 0.9 * lightLevel;
+
+  update(game.playing ? dt : 0);   // bölüm başlamadan araba durur, kamera yerinde kalır
+  game.update(dt, state);
+
+  sky.position.copy(camera.position);
+  dropMat.uniforms.uCam.value.copy(camera.position);
+  drops.visible = rain.value > 0.01;
+
+  if (audio) {
+    const t = audio.ctx.currentTime, v = Math.abs(state.speed);
+    audio.engine.frequency.setTargetAtTime(40 + v * 3.2, t, 0.1);
+    audio.engineFilter.frequency.setTargetAtTime(300 + v * 25, t, 0.1);
+    audio.engineGain.gain.setTargetAtTime(down('KeyW', 'ArrowUp') ? 0.07 : 0.04, t, 0.1);
+    audio.rainGain.gain.setTargetAtTime(rain.value * 0.12, t, 0.2);
+  }
+  renderer.render(scene, camera);
+});
+
+Bölümü Enter'a basarak ya da ortadaki karta dokunarak başlatıyorsun. Yeni bir tablo eklemek kolay: LEVELS listesine bir bölüm daha yaz. Örneğin pembe ağaçlarıyla Badem Çiçekleri ya da gece ışıklarıyla Kafe Terası.
+
+Bundan sonra şunları ekleyebiliriz:
+
+Fırça darbesi efekti: ekranın tamamı yağlı boya tablo gibi görünür.
+Köy: her tabloya kendi yapısı gelir. Ayçiçeklerine Sarı Ev, Yıldızlı Gece'ye kilise kulesi ve servi ağacı.
+
+Fırça efekti ekle
+
+Fırça efektini ekliyoruz. Ekranın tamamı bir yağlı boya tablo gibi görünecek.
+
+Yöntem şu: sahneyi önce ekrana değil gizli bir resme (render target) çiziyoruz. Sonra o resmi ekranı kaplayan bir dörtgene, kendi shader'ımızla boyayarak basıyoruz. Shader'da beş katman var:
+
+Fırça izi: her pikselde rengi, gürültüden üretilen bir akış yönü boyunca ileri ve geri sürüklüyoruz. Van Gogh'un kıvrımlı darbeleri böyle çıkıyor.
+Kıl çizgileri: darbe yönüne dik ince çizgiler, fırçanın kıllarının izini veriyor.
+Kontur: renk değişen yerleri koyu maviyle çiziyoruz, tablolardaki dış hatlar gibi.
+Canlı renkler: doygunluğu biraz artırıyoruz.
+Tuval dokusu: hafif bir keten örgüsü ekliyoruz.
+
+Darbeler saniyede 4 kez hafifçe kayıyor, böylece tablo elle boyanmış gibi canlı duruyor. B tuşu efekti açıp kapatıyor.
+
+A) renderer.setAnimationLoop(...) satırının hemen üstüne ekle:
+
+// ---------- FIRÇA EFEKTİ ----------
+const sceneRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postScene = new THREE.Scene();
+const postMat = new THREE.ShaderMaterial({
+  uniforms: {
+    tScene: { value: sceneRT.texture },
+    uRes: { value: new THREE.Vector2(1, 1) },
+    uTime: { value: 0 },
+    uStrength: { value: 1 }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }`,
+  fragmentShader: `
+    uniform sampler2D tScene;
+    uniform vec2 uRes;
+    uniform float uTime, uStrength;
+    varying vec2 vUv;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+    }
+    // Fırçanın gittiği yön: ekranda yavaşça değişen bir açı alanı
+    vec2 flow(vec2 uv) {
+      vec2 p = uv * vec2(uRes.x / uRes.y, 1.0);
+      float a = (noise(p * 6.0 + uTime * 0.07) * 0.7 + noise(p * 17.0 - uTime * 0.05) * 0.3) * 6.2832;
+      return vec2(cos(a), sin(a));
+    }
+    float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+    void main() {
+      vec2 px = 1.0 / uRes;
+      vec3 base = texture2D(tScene, vUv).rgb;
+
+      // 1) Fırça izi: akış çizgisi boyunca iki yöne yürüyüp rengi ortala
+      vec3 acc = base;
+      float wsum = 1.0;
+      vec2 p = vUv, q = vUv;
+      for (int i = 1; i <= 8; i++) {
+        p += flow(p) * px * 2.2;
+        q -= flow(q) * px * 2.2;
+        float w = 1.0 - float(i) / 9.0;
+        acc += (texture2D(tScene, p).rgb + texture2D(tScene, q).rgb) * w;
+        wsum += 2.0 * w;
+      }
+      vec3 col = mix(base, acc / wsum, uStrength);
+
+      // 2) Kıl çizgileri: darbe yönüne dik ince dalgalar
+      vec2 fc = vUv * uRes;
+      vec2 dir = flow(vUv);
+      vec2 perp = vec2(-dir.y, dir.x);
+      float bristle = sin(dot(fc, perp) * 1.3 + noise(fc * 0.05) * 8.0);
+      col *= 1.0 + bristle * 0.05 * uStrength;
+
+      // 3) Kontur: parlaklığın hızlı değiştiği yerleri koyu maviyle çiz
+      float ex = luma(texture2D(tScene, vUv + vec2(px.x * 1.5, 0.0)).rgb) - luma(texture2D(tScene, vUv - vec2(px.x * 1.5, 0.0)).rgb);
+      float ey = luma(texture2D(tScene, vUv + vec2(0.0, px.y * 1.5)).rgb) - luma(texture2D(tScene, vUv - vec2(0.0, px.y * 1.5)).rgb);
+      float edge = smoothstep(0.08, 0.3, length(vec2(ex, ey)));
+      col = mix(col, col * 0.35 + vec3(0.02, 0.03, 0.08), edge * 0.6 * uStrength);
+
+      // 4) Daha canlı renkler
+      col = mix(vec3(luma(col)), col, 1.0 + 0.35 * uStrength);
+
+      // 5) Tuval dokusu: keten örgüsü ve hafif kumlanma
+      float weave = sin(fc.x * 1.7) * sin(fc.y * 1.7) * 0.5 + 0.5;
+      float grain = noise(fc * 0.8) * 0.6 + weave * 0.4;
+      col *= 1.0 - (grain - 0.5) * 0.09 * uStrength;
+
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+
+const drawSize = new THREE.Vector2();
+function resizePost() {
+  renderer.getDrawingBufferSize(drawSize);
+  sceneRT.setSize(drawSize.x, drawSize.y);
+  postMat.uniforms.uRes.value.copy(drawSize);
+}
+resizePost();
+addEventListener('resize', resizePost);
+
+let brushOn = true;
+addEventListener('keydown', e => { if (e.code === 'KeyB') brushOn = !brushOn; });
+
+B) Döngüde en alttaki renderer.render(scene, camera); satırını bul. Yerine bunu koy:
+
+// Fırça gücü yumuşakça açılıp kapanır, darbeler saniyede 4 kez kayar
+const s = postMat.uniforms.uStrength;
+s.value = THREE.MathUtils.clamp(s.value + (brushOn ? 2 : -2) * dt, 0, 1);
+postMat.uniforms.uTime.value = Math.floor(windTime.value * 4) / 4;
+
+if (s.value > 0.001) {
+  renderer.setRenderTarget(sceneRT);   // önce gizli resme çiz
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);      // sonra o resmi fırçayla ekrana bas
+  renderer.render(postScene, postCam);
+} else {
+  renderer.render(scene, camera);
+}
+
+Kaydedince her bölüm kendi tablosu gibi görünecek. Etki en çok Yıldızlı Gece'de belli oluyor, çünkü gökyüzünün girdapları fırça izleriyle birleşiyor.
+
+Kendi ayarını yapmak istersen:
+
+Darbe uzunluğu: döngüdeki 2.2. Büyütürsen darbeler uzar ve resim daha soyut olur.
+Darbe boyutu: flow içindeki 6.0 ve 17.0. Küçültürsen kıvrımlar büyür.
+Kontur kalınlığı: smoothstep(0.08, 0.3, ...) içindeki 0.08. Düşürürsen daha çok çizgi çıkar.
+Kayma hızı: * 4) / 4 içindeki iki 4. İkisini 8 yaparsan darbeler daha sık kayar.
+
+Telefonda yavaşlarsa döngüdeki 8 adımı 5'e düşürmen yeterli.
+
+Yeni tablo ekle
+
+tablo: Badem Çiçekleri (Saint-Rémy, 1890). Turkuaz bir gökyüzü var, tarlanın çiçekleri pembe-beyaz badem çiçeklerine dönüyor ve havada yapraklar uçuşuyor.
+
+Bu bölümün yeni bir oyun kuralı da var: rüzgâr boya damlalarını savuruyor. Damlalar yerinde durmuyor, tarlada dolaşıyor, onları kovalaman gerekiyor. 14 pembe damlayı toplaman lazım.
+
+src/levels.js içinde dört değişiklik:
+
+A) LEVELS listesinde Yıldızlı Gece bölümünün kapanış } işaretinden sonra bir virgül koy ve şunu ekle:
+
+  {
+    name: 'Badem Çiçekleri',
+    intro: 'Saint-Rémy, 1890. Rüzgâr pembe boyaları savuruyor. Kaçan 14 damlayı yakala.',
+    fact: 'Van Gogh bu tabloyu kardeşi Theo\'nun oğlu Vincent Willem doğduğunda, ona hediye olarak yaptı. Japon baskılarından etkilendiği belli.',
+    goal: 14, time: 210, color: 0xff7fae, light: 1.1,
+    fog: 0xe6f1ea, zenith: 0x3fb0c4, sun: 0xfff4e8, sunHeight: 22, fogDensity: 0.012,
+    groundLow: 0x5d8a4a, groundHigh: 0x9cbf7a, flowerTint: 0xffffff,
+    rain: false, crows: 0, starry: 0,
+    blossom: true, moving: true, petals: true
+  }
+
+B) placeItems içinde şu satırı bul:
+
+      this.items.push({ x, z, y: this.heightAt(x, z) + 1.3, taken: false });
+
+Yerine bunu koy (damlanın ilk yerini de saklıyoruz, savrulsa bile oradan uzaklaşmasın):
+
+      this.items.push({ x, z, bx: x, bz: z, y: this.heightAt(x, z) + 1.3, taken: false });
+
+C) Constructor'da scene.add(this.crowMesh); satırının altına ekle:
+
+    // Uçuşan badem yaprakları: arabanın çevresinde dönen bir kutu içinde
+    this.petalMesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.14, 0.09),
+      new THREE.MeshBasicMaterial({ color: 0xffd6e4, side: THREE.DoubleSide }), 300);
+    this.petalMesh.frustumCulled = false;
+    this.petalMesh.visible = false;
+    scene.add(this.petalMesh);
+    this.petalData = Array.from({ length: 300 }, () => ({
+      x: Math.random() * 40, y: Math.random() * 14, z: Math.random() * 40,
+      s: 0.6 + Math.random() * 0.8, p: Math.random() * 6.28
+    }));
+
+D) update içinde // Damlalar döner, süzülür ve nabız gibi atar satırını bul. Hemen üstüne ekle:
+
+    // Rüzgârlı bölümde damlalar ilk yerlerinin çevresinde geniş daireler çizer
+    if (this.level.moving) {
+      this.items.forEach((it, i) => {
+        if (it.taken) return;
+        it.x = it.bx + Math.sin(this.t * 0.35 + i * 1.7) * 10;
+        it.z = it.bz + Math.cos(this.t * 0.27 + i * 2.3) * 10;
+        it.y = this.heightAt(it.x, it.z) + 1.3;
+      });
+    }
+
+    // Yapraklar rüzgârla süzülür, kutudan çıkan öbür taraftan girer
+    this.petalMesh.visible = !!this.level.petals;
+    if (this.level.petals) {
+      const wrap = (v, size) => ((v % size) + size) % size;
+      const groundY = this.heightAt(car.x, car.z);
+      this.petalData.forEach((d, i) => {
+        const x = car.x - 20 + wrap(d.x + this.t * 1.5 - (car.x - 20), 40);
+        const z = car.z - 20 + wrap(d.z + this.t * 0.6 - (car.z - 20), 40);
+        const y = groundY + wrap(d.y - this.t * 0.8 * d.s, 14);
+        _m.position.set(x, y, z);
+        _m.rotation.set(this.t * 2 * d.s + d.p, this.t * d.s + d.p, d.p);
+        _m.scale.setScalar(1);
+        _m.updateMatrix();
+        this.petalMesh.setMatrixAt(i, _m.matrix);
+      });
+      this.petalMesh.instanceMatrix.needsUpdate = true;
+    }
+
+Ayrıca kazanma kartındaki 'Üç tablo bitti! Baştan · Enter' yazısını 'Bütün tablolar bitti! Baştan · Enter' yap.
+
+src/main.js içinde üç değişiklik. Badem çiçeği beyaz-pembe olduğu için çiçek shader'ına sarı taç yaprakları pembe-beyaza çeviren bir anahtar ekliyoruz:
+
+E) const windTime = { value: 0 }; satırının altına ekle:
+
+const blossom = { value: 0 }; // 1 olunca sarı taç yapraklar badem çiçeği rengine döner
+
+F) flowerMat.onBeforeCompile = shader => { satırının hemen altına ekle:
+
+  shader.uniforms.uBlossom = blossom;
+  shader.fragmentShader = 'uniform float uBlossom;\n' + shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+     // Sadece sarı taç yaprakları: kırmızısı yüksek, mavisi düşük köşeler
+     float isPetal = step(0.8, vColor.r) * step(vColor.b, 0.3);
+     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.9), uBlossom * isPetal);`
+  );
+
+G) applyLevel fonksiyonunun içine (lightLevel = lvl.light; satırının altına) ekle:
+
+  blossom.value = lvl.blossom ? 1 : 0;
+
+Bu kalıpla istediğin tabloyu ekleyebilirsin. Renkleri tablodan seç, bir hedef yaz, gerekirse küçük bir kural ekle. Kafe Terası için gece sarı lambalar, İrisler için mor çiçekler ve dar bir süre iyi olur.
+
+Kafe Terası ekle
+
+tablo: Kafe Terası (Arles, 1888). Gece çökmüş, gökyüzü yıldızlarla dolu. Yolun kenarında sarı tenteli, içi ışıl ışıl bir kafe var.
+
+Bu bölümün kuralı farklı: bir şey toplamıyorsun, ışık yakıyorsun. Yollara sönük sokak lambaları dikili. Yanından geçtiğin her lamba yanıyor ve öyle kalıyor. 10 lamba yanınca bölüm bitiyor, arkanda aydınlanmış bir yol bırakıyorsun.
+
+Bu sefer sadece src/levels.js dosyasını değiştireceksin, beş yerde.
+
+A) const _m = new THREE.Object3D(); satırının altına ekle:
+
+const _c = new THREE.Color();
+
+B) LEVELS listesinde son bölümün kapanış } işaretinden sonra bir virgül koy ve şunu ekle:
+
+  {
+    name: 'Kafe Terası',
+    intro: 'Arles, 1888. Gece çöktü. Yollardaki 10 sokak lambasının yanından geçerek onları yak, kafeye giden yolu aydınlat.',
+    fact: 'Eylül 1888\'de Arles\'daki Forum Meydanı\'nda, gece yerinde boyadı. Yıldızlı gökyüzünü ilk kez bu tabloda resmetti.',
+    goal: 10, time: 200, color: 0xffb22e, light: 0.5,
+    fog: 0x22305e, zenith: 0x0d1a4a, sun: 0xffd890, sunHeight: 26, fogDensity: 0.011,
+    groundLow: 0x3a3a46, groundHigh: 0x55505a, flowerTint: 0x8a7a5a,
+    rain: false, crows: 0, starry: 0.7,
+    onRoad: true, lamps: true, cafe: true
+  }
+
+C) Constructor'da this.buildUI(); satırının hemen üstüne ekle:
+
+    // Her damlaya ayrı renk verebilmek için renk tamponunu baştan aç
+    for (let i = 0; i < 20; i++) this.dropMesh.setColorAt(i, _c.setRGB(1, 1, 1));
+
+    // Lamba direkleri
+    this.postMesh = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.06, 0.09, 3, 6),
+      new THREE.MeshStandardMaterial({ color: 0x1c1f2a, roughness: 0.6 }), 20);
+    this.postMesh.count = 0;
+    this.postMesh.castShadow = true;
+    scene.add(this.postMesh);
+
+    // Kafe: duvar, sarı tente, turuncu terasta masalar, içeriden sıcak bir ışık
+    this.cafe = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 9), new THREE.MeshStandardMaterial({ color: 0xcfb58a, roughness: 0.9 }));
+    wall.position.set(3, 3, 0);
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 8), new THREE.MeshBasicMaterial({ color: 0xffb21f, toneMapped: false }));
+    awning.position.set(-1.4, 3.6, 0);
+    awning.rotation.z = -0.25;
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.15, 8), new THREE.MeshStandardMaterial({ color: 0xe8a03a, roughness: 0.6 }));
+    terrace.position.set(-1.6, 0.08, 0);
+    this.cafe.add(wall, awning, terrace);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 });
+    for (let k = 0; k < 4; k++) {
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 14), wood);
+      top.position.set(-1.6, 0.85, -3 + k * 2);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 6), wood);
+      leg.position.set(-1.6, 0.5, -3 + k * 2);
+      this.cafe.add(top, leg);
+    }
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false });
+    for (let k = 0; k < 3; k++) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), winMat);
+      win.rotation.y = -Math.PI / 2;   // yola bakan duvara
+      win.position.set(-0.02, 4.6, -3 + k * 3);
+      this.cafe.add(win);
+    }
+    const glow = new THREE.PointLight(0xffb347, 60, 30);
+    glow.position.set(-1.5, 3, 0);
+    this.cafe.add(glow);
+    this.cafe.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    this.cafe.visible = false;
+    scene.add(this.cafe);
+
+D) placeItems içinde şu satırı bul:
+
+      this.items.push({ x, z, bx: x, bz: z, y: this.heightAt(x, z) + 1.3, taken: false });
+
+Yerine bunu koy:
+
+      if (this.level.onRoad) {   // lamba bölümünde hepsi yol kenarında
+        if (Math.random() < 0.5) x = 192 * Math.round(x / 192) + 3.2;
+        else z = 160 * Math.round(z / 160) + 3.2;
+      }
+      const lift = this.level.lamps ? 3.2 : 1.3;   // lambalar direğin tepesinde
+      this.items.push({ x, z, bx: x, bz: z, y: this.heightAt(x, z) + lift, taken: false });
+
+Aynı fonksiyonda this.dropMesh.count = n; satırının altına ekle:
+
+    // Direkler sadece lamba bölümünde
+    this.postMesh.count = this.level.lamps ? n : 0;
+    if (this.level.lamps) {
+      this.items.forEach((it, i) => {
+        _m.position.set(it.x, it.y - 1.7, it.z);
+        _m.rotation.set(0, 0, 0);
+        _m.scale.setScalar(1);
+        _m.updateMatrix();
+        this.postMesh.setMatrixAt(i, _m.matrix);
+      });
+      this.postMesh.instanceMatrix.needsUpdate = true;
+    }
+
+E) update içinde damlaları çizen bloğu bul. // Damlalar döner, süzülür ve nabız gibi atar satırından this.dropMesh.instanceMatrix.needsUpdate = true; satırına kadar olan kısmın yerine bunu koy:
+
+    // Damlalar döner ve süzülür. Lamba bölümünde sönük ya da yanan bir fener olur.
+    const lamps = !!this.level.lamps;
+    this.items.forEach((it, i) => {
+      if (lamps) {
+        _m.position.set(it.x, it.y, it.z);
+        _m.rotation.set(0, this.t * 0.5, 0);
+        _m.scale.setScalar(it.taken ? 1.1 + 0.08 * Math.sin(this.t * 6 + i) : 0.8);
+        if (it.taken) _c.setRGB(3, 2.1, 0.8);   // 1'den büyük değer: fırça efektinde parlar
+        else _c.setRGB(0.12, 0.14, 0.22);       // sönük, gece mavisi
+      } else {
+        _m.position.set(it.x, it.y + Math.sin(this.t * 2 + i) * 0.25, it.z);
+        _m.rotation.set(this.t, this.t * 1.3, 0);
+        _m.scale.setScalar(it.taken ? 0 : 1 + 0.15 * Math.sin(this.t * 5 + i));
+        _c.setRGB(1, 1, 1);
+      }
+      _m.updateMatrix();
+      this.dropMesh.setMatrixAt(i, _m.matrix);
+      this.dropMesh.setColorAt(i, _c);
+    });
+    this.dropMesh.instanceMatrix.needsUpdate = true;
+    this.dropMesh.instanceColor.needsUpdate = true;
+
+F) load içinde şu satırı bul:
+
+    this.dropMat.color.copy(hex);
+
+Yerine bunu koy:
+
+    this.dropMat.color.set(this.level.lamps ? 0xffffff : this.level.color); // lambalarda rengi her fener kendisi taşır
+    this.cafe.visible = !!this.level.cafe;
+    if (this.level.cafe) this.cafe.position.set(5, this.heightAt(5, -25), -25); // yolun hemen yanında, başlangıcın önünde
+
+Başlayınca kafe hemen önünde, yolun sağında duruyor. Lambalar biraz ileride, yol kenarlarında.
+
+Köy yapıları ekle
+
+Her tabloya kendi köyünü veriyoruz. Yapılar her bölümün başında, yolun iki yanında duruyor:
+
+Ayçiçekleri: Van Gogh'un Arles'ta yaşadığı yeşil panjurlu Sarı Ev ve yanında pembe bir komşu ev.
+Kargalı Buğday Tarlası: kanatları dönen bir yel değirmeni ve tarlaya dağılmış saman yığınları.
+Yıldızlı Gece: sivri kuleli kilise, pencereleri yanan evler ve rüzgârda salınan dev bir servi ağacı.
+Badem Çiçekleri: yolun iki yanında çiçek açmış badem ağaçları.
+Kafe Terası: yolun karşısında ışıkları yanan evler.
+
+Yapılar sağlam: araba içlerinden geçmiyor, çarpınca geri itiliyor ve yavaşlıyor. Çiçekler de binaların içinde bitmiyor.
+
+1) Yeni dosya: src/village.js
+
+import * as THREE from 'three';
+
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+const glow = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
+function box(w, h, d, m, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+// Dört kenarlı koni = kiremit çatı. scaleZ ile uzatılabilir.
+function roof(radius, height, y, scaleZ = 1, color = 0xc0552f) {
+  const r = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 4).rotateY(Math.PI / 4).scale(1, 1, scaleZ), mat(color));
+  r.position.y = y;
+  return r;
+}
+
+export function buildVillage(scene, heightAt) {
+  const lists = {}, blockers = {}, animated = [];
+
+  // Bir yapıyı araziye oturt, bölümüne ekle, istenirse engel olarak kaydet
+  function put(key, obj, x, z, r = 0, rotY = 0) {
+    obj.position.set(x, heightAt(x, z), z);
+    obj.rotation.y = rotY;
+    (lists[key] ||= []).push(obj);
+    if (r) (blockers[key] ||= []).push({ x, z, r });
+  }
+
+  // ---------- Yapılar ----------
+  function yellowHouse() {
+    const g = new THREE.Group();
+    g.add(box(7, 6, 7, mat(0xf2c230), 0, 3, 0));
+    g.add(roof(5.3, 1.6, 6.8));
+    const green = mat(0x2f7a4a);
+    g.add(box(1.4, 2.4, 0.15, green, 0, 1.2, 3.55));                 // kapı
+    for (const x of [-2.3, 0, 2.3]) g.add(box(1.1, 1.3, 0.15, green, x, 4.4, 3.55)); // üst panjurlar
+    for (const x of [-2.3, 2.3]) g.add(box(1.1, 1.3, 0.15, green, x, 1.6, 3.55));    // alt panjurlar
+    return g;
+  }
+  function house(color, lit = false) {
+    const g = new THREE.Group();
+    g.add(box(4, 3.5, 5, mat(color), 0, 1.75, 0));
+    g.add(roof(3.6, 1.4, 4.2, 1.25));
+    if (lit) for (const x of [-1, 1]) g.add(box(0.8, 0.9, 0.05, glow(0xffc860), x, 2.2, 2.53));
+    return g;
+  }
+  function windmill() {
+    const g = new THREE.Group();
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.6, 8, 12), mat(0xd8cdb4));
+    tower.position.y = 4;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2, 12), mat(0x5b3a26));
+    cap.position.y = 9;
+    g.add(tower, cap);
+    const hub = new THREE.Group();
+    hub.position.set(0, 8, 2.4);
+    g.add(hub);
+    const wood = mat(0x4a3020), sail = mat(0xf1ead8);
+    for (let k = 0; k < 4; k++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = (k * Math.PI) / 2;
+      arm.add(box(0.25, 6, 0.1, wood, 0, 3, 0), box(1.2, 4.5, 0.05, sail, 0.7, 3.6, 0));
+      hub.add(arm);
+    }
+    animated.push(t => { hub.rotation.z = t * 0.8; });     // kanatlar döner
+    return g;
+  }
+  function haystack() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.7, 1.6, 14), mat(0xd9a441));
+    body.position.y = 0.8;
+    const top = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.4, 14), mat(0xc8913a));
+    top.position.y = 2.3;
+    g.add(body, top);
+    return g;
+  }
+  function church() {
+    const g = new THREE.Group();
+    const stone = mat(0x5a6a8a);
+    g.add(box(5, 5, 10, stone, 0, 2.5, 0));
+    g.add(roof(3.6, 2.5, 6.25, 1.9, 0x34405e));
+    g.add(box(2.4, 9, 2.4, stone, 0, 4.5, 5.6));               // kule
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(1.8, 6, 4).rotateY(Math.PI / 4), mat(0x2b3550));
+    spire.position.set(0, 12, 5.6);                            // tablodaki sivri tepe
+    g.add(spire);
+    for (const z of [-3, 0, 3]) g.add(box(0.05, 1.4, 0.7, glow(0xffd070), 2.53, 2.6, z));
+    return g;
+  }
+  function cypress() {
+    const g = new THREE.Group();
+    const m = mat(0x1f3d2b);
+    for (let k = 0; k < 6; k++) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - k * 0.22, 5, 9), m);
+      c.position.y = 2.5 + k * 2;
+      c.rotation.y = k;
+      g.add(c);
+    }
+    // Alevi andıran salınım
+    animated.push(t => {
+      g.rotation.z = Math.sin(t * 0.9) * 0.05;
+      g.rotation.x = Math.sin(t * 0.7 + 1) * 0.03;
+    });
+    return g;
+  }
+  function almondTree(seed) {
+    const g = new THREE.Group();
+    const bark = mat(0x4a3426), bloom = mat(0xfbe3ea, { roughness: 0.6 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 3, 7), bark);
+    trunk.position.y = 1.5;
+    g.add(trunk);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + seed;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 2.6, 5), bark);
+      branch.position.set(Math.cos(a) * 0.7, 3.6, Math.sin(a) * 0.7);
+      branch.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6);
+      g.add(branch);
+      for (let j = 0; j < 3; j++) {
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7 + ((k + j + seed) % 3) * 0.15, 0), bloom);
+        b.position.set(Math.cos(a) * (1.3 + j * 0.3), 4.4 + j * 0.4, Math.sin(a) * (1.3 + j * 0.3));
+        g.add(b);
+      }
+    }
+    return g;
+  }
+
+  // ---------- Bölümlere göre yerleşim (yol x = 0, araba -z yönünde ilerler) ----------
+  put('arles', yellowHouse(), 12, -40, 5.2, -Math.PI / 2);   // kapı yola baksın
+  put('arles', house(0xe9a6a0), 12.5, -50, 3.6, -Math.PI / 2);
+
+  put('auvers', windmill(), -14, -45, 3, Math.PI / 2);
+  for (const [x, z] of [[-8, -70], [9, -85], [-10, -100], [14, -60], [11, -30]]) put('auvers', haystack(), x, z, 1.9);
+
+  put('stremy', church(), -15, -50, 6, Math.PI / 2);
+  put('stremy', cypress(), -7, -28, 2);
+  for (const [x, z] of [[10, -35], [12, -55], [-12, -78], [11, -80]]) put('stremy', house(0x7a86a8, true), x, z, 3.4, x > 0 ? -Math.PI / 2 : Math.PI / 2);
+
+  for (let k = 0; k < 6; k++) {
+    for (const side of [-1, 1]) put('almond', almondTree(k * 2 + side), side * 7, -20 - k * 20, 0.8);
+  }
+
+  for (const z of [-20, -32]) put('cafe', house(0xb8a27a, true), -12, z, 3.4, Math.PI / 2);
+  put('cafe', house(0x9c8a6a, true), 12, -48, 3.4, -Math.PI / 2);
+  put('cafe', new THREE.Group(), 8, -25, 4.5);               // kafenin kendisi için engel (kafe levels.js'de)
+
+  // Her bölümün yapılarını tek bir grupta topla
+  const sets = {};
+  for (const key in lists) {
+    const set = new THREE.Group();
+    set.add(...lists[key]);
+    set.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    set.visible = false;
+    scene.add(set);
+    sets[key] = set;
+  }
+
+  return {
+    blockers: [],
+    show(key) {
+      for (const k in sets) sets[k].visible = k === key;
+      this.blockers = blockers[key] || [];
+    },
+    update(t) { for (const f of animated) f(t); }
+  };
+}
+
+2) src/levels.js içinde her bölüme köy anahtarını ekle. Her bölümün rain: ... satırının sonuna bir virgül koyup şunu yaz:
+
+Ayçiçekleri: village: 'arles'
+Kargalı Buğday Tarlası: village: 'auvers'
+Yıldızlı Gece: village: 'stremy'
+Badem Çiçekleri: village: 'almond'
+Kafe Terası: village: 'cafe'
+
+3) src/main.js içinde beş değişiklik:
+
+A) En üstteki import satırlarının altına ekle:
+
+import { buildVillage } from './village.js';
+
+B) Şu satırı bul:
+
+let fieldX = null, fieldZ = null;
+
+Hemen altına ekle:
+
+let obstacles = []; // binalar: çiçek bitmez, araba geçemez
+
+C) rebuildField içinde şu satırı bul:
+
+    const onRoad = roadDist(wx, wz) < 4;
+
+Yerine bunu koy:
+
+    const onRoad = roadDist(wx, wz) < 4
+      || obstacles.some(b => (wx - b.x) ** 2 + (wz - b.z) ** 2 < (b.r + 1) ** 2);
+
+D) update fonksiyonunda şu satırı bul:
+
+  car.position.set(state.x, heightAt(state.x, state.z) + 0.45, state.z);
+
+Hemen üstüne ekle:
+
+  // Binaya çarpınca araba dışarı itilir ve yavaşlar
+  for (const b of obstacles) {
+    const dx = state.x - b.x, dz = state.z - b.z, d = Math.hypot(dx, dz), min = b.r + 1.1;
+    if (d < min && d > 0.001) {
+      state.x = b.x + (dx / d) * min;
+      state.z = b.z + (dz / d) * min;
+      state.speed *= 0.4;
+    }
+  }
+
+E) const game = new Game({ satırının hemen üstüne ekle:
+
+const village = buildVillage(scene, heightAt);
+
+applyLevel fonksiyonunun içine (blossom.value = ... satırının altına) ekle:
+
+  village.show(lvl.village);
+  obstacles = village.blockers;
+
+Döngüde game.update(dt, state); satırının altına ekle:
+
+  village.update(windTime.value);   // değirmen döner, servi salınır
+
+Yapılar başlangıç noktasının hemen önünde duruyor, bölüm başlarken görüyorsun. Bir yapıyı taşımak istersen village.js sonundaki put(...) satırlarında x ve z sayılarını değiştir. Üçüncü sayı arabanın çarptığı alanın yarıçapı.
+
+İrisler ekle
+
+tablo: İrisler (Saint-Rémy, 1889). Tarla mavi-mor irislerle doluyor, bölüm hastanenin bahçesinde geçiyor: alçak taş duvarlar ve serviler var.
+
+Tablodaki irislerin arasında tek bir beyaz iris var. Bu bölüm o ayrıntıdan çıkıyor:
+
+Hedef: mor çiçeklerin arasına saklanmış 9 beyaz irisi bul. Küçükler ve çiçeklerin altında kalıyorlar, dikkatli bakman gerekiyor.
+Yeni kural: süre sadece 60 saniye, ama bulduğun her iris 8 saniye ekliyor. Hızlı oynarsan süre yetiyor, oyalanırsan bitiyor.
+
+src/levels.js içinde dört değişiklik:
+
+A) LEVELS listesinde Kafe Terası bölümünün kapanış } işaretinden sonra bir virgül koy ve şunu ekle:
+
+  {
+    name: 'İrisler',
+    intro: 'Saint-Rémy, 1889. Mor irislerin arasında 9 beyaz iris saklı. Süre kısa ama bulduğun her iris 8 saniye kazandırır.',
+    fact: 'Van Gogh İrisler\'i Saint-Rémy\'deki hastaneye geldiği ilk hafta, bahçede boyadı. Theo aynı yıl tabloyu Paris\'teki Bağımsızlar Salonu\'na gönderdi.',
+    goal: 9, time: 60, timeBonus: 8, color: 0xf4f1ff, light: 1,
+    fog: 0xdfe8c8, zenith: 0x7fb0d6, sun: 0xfff0d0, sunHeight: 24, fogDensity: 0.012,
+    groundLow: 0x4c7a2c, groundHigh: 0x86a84a, flowerTint: 0xffffff,
+    rain: false, crows: 0, starry: 0,
+    blossom: true, petal: 0x4b3fb8, hidden: true, village: 'garden'
+  }
+
+B) placeItems içinde şu satırı bul:
+
+      const lift = this.level.lamps ? 3.2 : 1.3;   // lambalar direğin tepesinde
+
+Yerine bunu koy:
+
+      const lift = this.level.lamps ? 3.2 : this.level.hidden ? 0.9 : 1.3; // irisler çiçeklerin altında saklı
+
+C) update içinde, damlaları çizen bloğun else { kısmında şu iki satırı bul:
+
+        _m.position.set(it.x, it.y + Math.sin(this.t * 2 + i) * 0.25, it.z);
+        _m.scale.setScalar(it.taken ? 0 : 1 + 0.15 * Math.sin(this.t * 5 + i));
+
+Sırayla bunlarla değiştir:
+
+        const hid = this.level.hidden;
+        _m.position.set(it.x, it.y + Math.sin(this.t * 2 + i) * (hid ? 0.08 : 0.25), it.z);
+        _m.scale.setScalar(it.taken ? 0 : (hid ? 0.6 : 1) * (1 + 0.15 * Math.sin(this.t * 5 + i)));
+
+D) Toplama kısmında şu satırı bul:
+
+        this.count++;
+
+Hemen altına ekle:
+
+        if (this.level.timeBonus) this.time += this.level.timeBonus;
+
+src/main.js içinde üç değişiklik. Badem bölümünde taç yaprakları pembeye çeviren anahtarı her renge çevrilebilir hale getiriyoruz:
+
+E) const blossom = { value: 0 }; satırının altına ekle:
+
+const petalColor = { value: new THREE.Color(0xffdbe6) }; // taç yaprakların yeni rengi
+
+F) Çiçek shader'ında şu iki parçayı değiştir:
+
+  shader.uniforms.uBlossom = blossom;
+
+satırının altına ekle:
+
+  shader.uniforms.uPetalColor = petalColor;
+
+ve
+
+  shader.fragmentShader = 'uniform float uBlossom;\n' + shader.fragmentShader.replace(
+
+satırını şununla değiştir:
+
+  shader.fragmentShader = 'uniform float uBlossom;\nuniform vec3 uPetalColor;\n' + shader.fragmentShader.replace(
+
+Aynı bloğun içinde vec3(1.0, 0.86, 0.9) yazan yeri uPetalColor yap.
+
+G) applyLevel içinde blossom.value = ... satırının altına ekle:
+
+  petalColor.value.set(lvl.petal ?? 0xffdbe6);   // belirtilmemişse badem pembesi
+
+src/village.js içinde iki değişiklik:
+
+H) function almondTree(seed) { satırının hemen üstüne ekle:
+
+  function wallPiece() {
+    const g = new THREE.Group();
+    g.add(box(0.5, 1.2, 3, mat(0xc9a46a), 0, 0.6, 0));
+    g.add(box(0.7, 0.15, 3.1, mat(0xb08a52), 0, 1.25, 0));   // duvarın üst taşı
+    return g;
+  }
+
+I) put('cafe', ... satırlarının altına ekle:
+
+  // Hastane bahçesi: yolun iki yanında alçak taş duvarlar, arkada serviler
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 14; k++) put('garden', wallPiece(), side * 6, -12 - k * 3, 0.9);
+  }
+  put('garden', cypress(), -11, -40, 2);
+  put('garden', cypress(), 11, -70, 2);
+
+Kaydedince bölüm listenin sonuna eklenmiş oluyor. Badem Çiçekleri'ndeki pembe renk de artık bu yeni ayarla geliyor, görünüşü aynı kalıyor.
